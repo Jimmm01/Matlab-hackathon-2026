@@ -100,3 +100,39 @@ rng(42); % Reproducible split
 cv = cvpartition(TrainV2.diabetes_mellitus, 'HoldOut', 0.2);
 TrainSplit        = TrainV2(training(cv), :);
 TestLabelledSplit = TrainV2(test(cv), :);
+
+%% --- Post-Split Clean (Fit ONLY on TrainSplit) & Export for Classification Learner ---
+isNum = varfun(@isnumeric, TrainSplit, 'OutputFormat', 'uniform');
+numCols = setdiff(TrainSplit.Properties.VariableNames(isNum), {'diabetes_mellitus', 'encounter_id'});
+
+% 1. Fit medians strictly on TrainSplit (prevents data leakage)
+trainMeds = median(TrainSplit{:, numCols}, 1, 'omitnan');
+
+for i = 1:numel(numCols)
+    col = numCols{i};
+    TrainSplit.(col)        = fillmissing(TrainSplit.(col),        'constant', trainMeds(i));
+    TestLabelledSplit.(col) = fillmissing(TestLabelledSplit.(col), 'constant', trainMeds(i));
+    if ismember(col, TestV2.Properties.VariableNames)
+        TestV2.(col)        = fillmissing(TestV2.(col),            'constant', trainMeds(i));
+    end
+end
+
+% 2. Drop any constant (zero-variance) numeric columns so Logistic Regression stays clean
+constCols = numCols(std(TrainSplit{:, numCols}, 0, 1) == 0);
+if ~isempty(constCols)
+    fprintf('Dropping %d constant column(s).\n', numel(constCols));
+    TrainSplit        = removevars(TrainSplit, constCols);
+    TestLabelledSplit = removevars(TestLabelledSplit, constCols);
+    TestV2            = removevars(TestV2, intersect(constCols, TestV2.Properties.VariableNames));
+end
+
+% 3. Final check & export
+fprintf('Remaining NaNs -> Train: %d | Val: %d | Test: %d\n', ...
+    sum(ismissing(TrainSplit), 'all'), ...
+    sum(ismissing(TestLabelledSplit), 'all'), ...
+    sum(ismissing(TestV2), 'all'));
+
+writetable(TrainSplit,        'Train_Ready.csv');
+writetable(TestLabelledSplit, 'Val_Ready.csv');
+writetable(TestV2,            'Test_Ready.csv');
+disp('All 3 Ready CSVs exported for Classification Learner!');
