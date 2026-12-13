@@ -7,11 +7,11 @@
 
 ## 1. Project Overview
 
-Diabetes Mellitus is a chronic health condition that affects how the body regulates blood glucose levels. Early identification of individuals who may be at risk is important because it can support timely medical assessment and appropriate healthcare intervention.
+Diabetes Mellitus is a chronic health condition that affects how the body regulates blood glucose levels. Early identification of individuals who may be at risk—especially upon admission to an Intensive Care Unit (ICU)—is important because it supports timely medical assessment and appropriate healthcare intervention.
 
-This project focuses on developing a machine learning-based prediction model using MATLAB to predict diabetes status from clinical data.
+This project focuses on developing a leakage-free machine learning pipeline using MATLAB to predict diabetes mellitus status (`diabetes_mellitus`) from ICU clinical data.
 
-By applying data preprocessing, machine learning algorithms and model evaluation techniques, the project aims to identify a suitable predictive model and assess its performance on unseen data.
+By applying structured data preprocessing, stratified splitting, ensemble machine learning algorithms, and classification evaluation techniques, the project identifies a suitable predictive model and assesses its performance on unseen data.
 
 The project is developed as part of the **MathWorks Workshop & Hackathon 2026**.
 
@@ -19,11 +19,11 @@ The project is developed as part of the **MathWorks Workshop & Hackathon 2026**.
 
 The main objectives of this project are to:
 
-- Explore and understand the provided clinical dataset.
-- Identify and handle missing or unsuitable data.
-- Prepare the dataset for machine learning.
-- Develop and compare multiple classification models using MATLAB.
-- Evaluate model performance using appropriate classification metrics.
+- Explore and understand the provided WiDS 2021 clinical dataset.
+- Identify and handle missing or unsuitable data without data leakage.
+- Prepare the dataset for machine learning in MATLAB.
+- Develop and compare multiple classification models using MATLAB's Classification Learner App.
+- Evaluate model performance using classification metrics beyond overall accuracy (Precision, Recall, F1-score, and Confusion Matrix).
 - Select the most suitable model based on the evaluation results.
 
 ## 3. Team Members
@@ -40,70 +40,57 @@ The main objectives of this project are to:
 
 ## 4. Dataset Description
 
-The project uses the clinical dataset provided for the hackathon.
+The project uses the WiDS Datathon 2021 ICU clinical dataset supplied for the hackathon.
 
 ### Dataset Information
 
 | Description | Details |
 |---|---|
-| Training dataset | `exampleTrain.csv` |
-| Number of records | 130,157 |
-| Number of input features | 180 |
-| Target variable | `OutputVar` |
-| Target classes | 0 and 1 |
-| Missing values | Present in selected features |
+| Training dataset | `TrainingWiDS2021.csv` |
+| Unlabeled test dataset | `UnlabeledWiDS2021.csv` |
+| Number of training records | 130,157 (80% Train: 104,126 / 20% Holdout: 26,031) |
+| Original input features | 180 (reduced to 143 clean predictors after preprocessing) |
+| Target variable | `diabetes_mellitus` |
+| Target classes | `0` (No Diabetes Mellitus) and `1` (Diabetes Mellitus, ~21.6%) |
+| Missing values | Present across clinical lab and vital sign features |
 
-The target variable, `OutputVar`, represents the classification label that the machine learning models are trained to predict. The exact interpretation of classes 0 and 1 should follow the dataset documentation.
+### Data Preprocessing (`cleanScript.m`)
 
-### Data Preprocessing
+The preprocessing pipeline prevents data leakage by separating structural cleanup from post-split imputation:
 
-The preprocessing stage includes:
-
-1. Inspecting the dataset structure and variable types.
-2. Identifying missing values.
-3. Investigating columns with a high percentage of missing values.
-4. Handling missing and unsuitable values using an appropriate strategy.
-5. Separating input features from the target variable.
-6. Splitting the data into training and testing sets.
-
-The preprocessing decisions will be documented based on the characteristics of the dataset.
+1. **ID Removal:** Drops non-predictive ID columns (`Var1`, `hospital_id`, `icu_id`) from both sets, and drops `encounter_id` from the training set so the model does not memorize rows (while keeping `encounter_id` in the unlabeled test set for submission mapping).
+2. **Missing-Value Column Filtering (>80% Cutoff):** Computes missing percentages on the training set only and removes columns with more than **80% missing values** from both datasets (while always keeping `diabetes_mellitus`).
+3. **Categorical Standardization:** Converts text/categorical columns to strings and replaces missing or blank entries with `"Missing"`.
+4. **Stratified 80/20 Holdout Split:** Splits the cleaned labelled dataset (`rng(42)`, `cvpartition`) into **80% training** (`TrainSplit`, 104,126 rows) and **20% held-out labelled testing** (`TestLabelledSplit`, 26,031 rows).
+5. **Post-Split Leakage-Free Imputation & Cleanup:** Fits numeric column medians strictly on `TrainSplit` and applies those exact medians to `TrainSplit`, `TestLabelledSplit`, and `TestV2`; removes any zero-variance (constant) numeric columns; and verifies `0` remaining missing values across all 143 predictors.
 
 ## 5. Methodology
 
-The project follows a machine learning classification workflow.
+The project follows a structured machine learning classification workflow.
 
 ### Step 1: Data Exploration
 
-The dataset is examined to understand its dimensions, feature distribution, target classes and missing-value patterns.
+The dataset is inspected to understand its dimensions, feature types, class imbalance (~21.6% positive cases), and missing-value percentages across columns.
 
 ### Step 2: Data Preprocessing
 
-The data is cleaned and prepared to ensure that it is suitable for model training and evaluation.
+`cleanScript.m` cleans IDs, drops >80%-missing columns, standardizes categorical text, performs a stratified 80/20 split, and applies leakage-free median imputation before exporting ready-to-train CSVs.
 
 ### Step 3: Model Development
 
-Multiple machine learning classification algorithms are implemented using MATLAB.
+Five tree-based classification models are trained on `TrainSplit` (104,126 observations, 143 predictors) using MATLAB's **Classification Learner App**:
 
-**Models evaluated:**
-- **Logistic Regression:** a linear model that estimates the probability that
-  a patient has diabetes mellitus. It is simple, fast and easy to interpret.
-- **Decision Tree:** a model that classifies patients by following a series of
-  yes/no splits on clinical variables. It is easy to visualise and explain.
-  Different tree sizes (Fine, Medium, Coarse) are compared to control overfitting.
-- **Bagged Trees (Random Forest-style ensemble):** an ensemble that trains many
-  decision trees on resampled data and combines their votes. It is generally
-  more stable than a single tree. MATLAB's Bagged Trees is similar to, but not
-  identical to, every Random Forest implementation.
+- **Decision Trees (Fine, Medium, Coarse):** Models that classify patients via a sequence of clinical threshold splits. Comparing Fine, Medium, and Coarse trees evaluates the trade-off between model flexibility and overfitting.
+- **Bagged Trees (Ensemble):** Trains multiple decision trees on bootstrapped samples and aggregates their predictions to reduce variance compared to a single tree.
+- **Boosted Trees (Ensemble):** Builds trees sequentially so each new tree focuses on correcting the classification errors of previous trees, improving performance on complex tabular clinical data.
 
 ### Step 4: Model Comparison
 
-The models are compared using their classification performance to identify the most suitable approach.
+All five models are compared on validation accuracy, Precision, Recall, F1-score, and Confusion Matrix counts for the positive class (`diabetes_mellitus = 1`).
 
 ### Step 5: Model Evaluation
 
-The selected model is evaluated using held-out testing data.
-
-The evaluation includes:
+The selected model is evaluated using held-out labelled testing data (`Val_Ready.csv` / `TestLabelledSplit`) using:
 
 - Accuracy
 - Precision
@@ -115,95 +102,27 @@ The evaluation includes:
 
 | Tool / Technology | Purpose |
 |---|---|
-| MATLAB | Data processing and model development |
-| MATLAB Machine Learning functions | Classification model training |
-| MATLAB Visualization tools | Performance analysis and visualization |
-| CSV | Dataset storage and input |
+| MATLAB | Data preprocessing, splitting, and scripting (`cleanScript.m`) |
+| Statistics and Machine Learning Toolbox | `cvpartition`, Classification Learner App, Decision Trees, and Tree Ensembles |
+| MATLAB Visualization tools | Missing-value bar plots and Confusion Matrix analysis |
+| CSV | Dataset storage and intermediate/ready data exports |
 
 ## 7. Project Structure
-
-The project files are organised as follows:
 
 ```text
 Group7-Diabetes-Prediction/
 │
 ├── README.md
+├── cleanScript.m                 # Main preprocessing & leakage-free split script (RUN FIRST)
 │
-├── dataset/
-│   └── exampleTrain.csv
+├── TrainingWiDS2021.csv          # Raw labelled training dataset (place in working folder)
+├── UnlabeledWiDS2021.csv         # Raw unlabeled test dataset (place in working folder)
 │
-├── code/
-│   ├── main.m
-│   ├── preprocessing.m
-│   ├── model_training.m
-│   └── model_evaluation.m
+├── Train_Ready.csv               # 80% stratified training set (104,126 rows, 143 predictors, 0 NaNs)
+├── Val_Ready.csv                 # 20% held-out labelled test set (26,031 rows, 0 NaNs)
+├── Test_Ready.csv                # Cleaned unlabeled test set aligned to training medians
 │
-├── results/
-│   ├── confusion_matrix.png
-│   └── model_comparison.png
-│
-└── presentation/
-    └── Group7_Presentation.pdf
-```
-
-*Note: The structure above is a suggested organisation. Update the filenames and folders to match the actual submitted files.*
-
-## 8. How to Run the Project
-
-1. Download or clone this repository.
-2. Open MATLAB.
-3. Extract the project files if they are provided in a ZIP archive.
-4. Set the project folder as the MATLAB Current Folder.
-5. Ensure that the dataset is located in the correct directory.
-6. Open the main MATLAB script.
-7. Run the script to execute the data preprocessing, model training and evaluation processes.
-
-**Requirements:**
-- MATLAB
-- The dataset supplied for the hackathon
-- Any additional MATLAB toolboxes required by the selected algorithms
-
-## 9. Results and Performance
-
-The classification models are compared to determine which model provides the most suitable performance.
-
-| Model | Accuracy | Precision | Recall | F1-score |
-|---|---|---|---|---|
-| Model 1 | To be updated | To be updated | To be updated | To be updated |
-| Model 2 | To be updated | To be updated | To be updated | To be updated |
-| Model 3 | To be updated | To be updated | To be updated | To be updated |
-
-**Selected Model:** To be updated.
-
-**Reason for Selection:** To be updated based on the evaluation results.
-
-## 10. Limitations and Future Improvements
-
-### Limitations
-
-- Missing values in the clinical dataset may affect model performance.
-- Model performance depends on the quality and representativeness of the available data.
-- Predictions may not generalise to different patient populations or healthcare settings.
-- The model has not been established as a clinically validated diagnostic system.
-
-### Future Improvements
-
-- Explore more advanced machine learning algorithms.
-- Improve missing-value handling and feature selection.
-- Perform hyperparameter tuning.
-- Evaluate the model using additional clinical datasets.
-- Further investigate model interpretability.
-
-## 11. Disclaimer
-
-This project is developed for educational and hackathon purposes only. The prediction model is an experimental machine learning system and is not intended to replace professional medical advice, clinical assessment or medical diagnosis.
-
-## 12. Acknowledgement
-
-We would like to express our appreciation to the organisers of the **MathWorks Workshop & Hackathon 2026** for providing the opportunity to explore MATLAB and apply machine learning techniques to a healthcare-related problem.
-
----
-
-**Developed by Group 7**  
-*Predicting Diabetes Mellitus with MATLAB*  
-*MathWorks Workshop & Hackathon 2026*
+├── Train_StructuralClean.csv     # Intermediate structurally cleaned training table
+├── Test_StructuralClean.csv      # Intermediate structurally cleaned test table
+├── TrainClean_v1.csv             # Earlier v1 numeric-only baseline training export
+└── TestClean_v1.csv              # Earlier v1 numeric-only baseline test export
