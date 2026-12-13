@@ -16,10 +16,10 @@ missingTable = table(TrainSet.Properties.VariableNames', missingPct', ...
     'VariableNames', {'Column', 'MissingPct'});
 missingTable = sortrows(missingTable, 'MissingPct', 'descend');
 
-disp(missingTable(1:20, :));
+disp(missingTable(1:100, :));
 
 figure;
-barh(categorical(missingTable.Column(1:20)), missingTable.MissingPct(1:20));
+barh(categorical(missingTable.Column(1:100)), missingTable.MissingPct(1:100));
 xlabel('Missing Percentage (%)');
 title('Top 20 Columns with Missing Data');
 
@@ -36,6 +36,35 @@ TestClean = fillmissing(TestClean, 'constant', trainMedians);
 writetable(TrainClean, 'TrainClean_v1.csv');
 writetable(TestClean, 'TestClean_v1.csv'); % encounter_id is already inside TestClean
 %%
-!git push
+%% TestV2: Copy & Drop IDs (Keep encounter_id for submission)
+TestV2 = TestSet;
 
+testDropIDs = {'Var1', 'patient_id', 'hospital_id', 'icu_id'};
+TestV2 = removevars(TestV2, intersect(testDropIDs, TestV2.Properties.VariableNames));
 
+fprintf('TestV2 columns left: %d\n', width(TestV2));
+
+%% TrainV2: Copy & Drop IDs (Drop encounter_id too so the model doesn't memorize rows)
+TrainV2 = TrainSet;
+
+trainDropIDs = {'Var1', 'encounter_id', 'patient_id', 'hospital_id', 'icu_id'};
+TrainV2 = removevars(TrainV2, intersect(trainDropIDs, TrainV2.Properties.VariableNames));
+
+fprintf('TrainV2 columns left: %d | TestV2 columns left: %d\n', width(TrainV2), width(TestV2));
+%% Step 3: Drop Mostly-Empty Columns (Calculated on TrainV2 ONLY)
+cutoff = 75; % Change this to 50, 75, or 90 based on your chosen branch
+
+% 1. Calculate missing % per column in TrainV2
+missingPctV2 = (sum(ismissing(TrainV2)) / height(TrainV2)) * 100;
+
+% 2. Find column names exceeding the cutoff (never drop the target column!)
+dropCols = TrainV2.Properties.VariableNames(missingPctV2 > cutoff);
+dropCols = setdiff(dropCols, {'diabetes_mellitus'});
+
+fprintf('Columns exceeding %d%% missing: %d\n', cutoff, numel(dropCols));
+
+% 3. Drop the exact same columns from BOTH TrainV2 and TestV2
+TrainV2 = removevars(TrainV2, dropCols);
+TestV2  = removevars(TestV2, intersect(dropCols, TestV2.Properties.VariableNames));
+
+fprintf('Remaining columns -> TrainV2: %d | TestV2: %d\n', width(TrainV2), width(TestV2));
