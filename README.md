@@ -85,9 +85,15 @@ The data is cleaned and prepared to ensure that it is suitable for model trainin
 Multiple machine learning classification algorithms are implemented using MATLAB.
 
 **Models evaluated:**
-- [Model 1]
-- [Model 2]
-- [Model 3]
+- **Logistic Regression:** a linear model that estimates the probability that
+  a patient has diabetes mellitus. It is simple, fast and easy to interpret.
+- **Decision Tree:** a model that classifies patients by following a series of
+  yes/no splits on clinical variables. It is easy to visualise and explain.
+  Different tree sizes (Fine, Medium, Coarse) are compared to control overfitting.
+- **Bagged Trees (Random Forest-style ensemble):** an ensemble that trains many
+  decision trees on resampled data and combines their votes. It is generally
+  more stable than a single tree. MATLAB's Bagged Trees is similar to, but not
+  identical to, every Random Forest implementation.
 
 ### Step 4: Model Comparison
 
