@@ -39,7 +39,7 @@ writetable(TestClean, 'TestClean_v1.csv'); % encounter_id is already inside Test
 %% TestV2: Copy & Drop IDs (Keep encounter_id for submission)
 TestV2 = TestSet;
 
-testDropIDs = {'Var1', 'patient_id', 'hospital_id', 'icu_id'};
+testDropIDs = {'Var1', 'hospital_id', 'icu_id'};
 TestV2 = removevars(TestV2, intersect(testDropIDs, TestV2.Properties.VariableNames));
 
 fprintf('TestV2 columns left: %d\n', width(TestV2));
@@ -47,7 +47,7 @@ fprintf('TestV2 columns left: %d\n', width(TestV2));
 %% TrainV2: Copy & Drop IDs (Drop encounter_id too so the model doesn't memorize rows)
 TrainV2 = TrainSet;
 
-trainDropIDs = {'Var1', 'encounter_id', 'patient_id', 'hospital_id', 'icu_id'};
+trainDropIDs = {'Var1', 'encounter_id', 'hospital_id', 'icu_id'};
 TrainV2 = removevars(TrainV2, intersect(trainDropIDs, TrainV2.Properties.VariableNames));
 
 fprintf('TrainV2 columns left: %d | TestV2 columns left: %d\n', width(TrainV2), width(TestV2));
@@ -68,3 +68,24 @@ TrainV2 = removevars(TrainV2, dropCols);
 TestV2  = removevars(TestV2, intersect(dropCols, TestV2.Properties.VariableNames));
 
 fprintf('Remaining columns -> TrainV2: %d | TestV2: %d\n', width(TrainV2), width(TestV2));
+%% Step 4: Standardize Text / Categorical Columns
+isText = varfun(@(x) iscellstr(x) || isstring(x) || iscategorical(x), TrainV2, 'OutputFormat', 'uniform');
+textCols = TrainV2.Properties.VariableNames(isText);
+
+fprintf('Text columns found: %d\n', numel(textCols));
+disp(textCols');
+
+for i = 1:numel(textCols)
+    col = textCols{i};
+
+    % Convert to string and replace missing or blank entries with "Missing"
+    trStr = string(TrainV2.(col));
+    trStr(ismissing(trStr) | strlength(strtrim(trStr)) == 0) = "Missing";
+    TrainV2.(col) = trStr;
+
+    if ismember(col, TestV2.Properties.VariableNames)
+        teStr = string(TestV2.(col));
+        teStr(ismissing(teStr) | strlength(strtrim(teStr)) == 0) = "Missing";
+        TestV2.(col) = teStr;
+    end
+end
