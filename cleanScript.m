@@ -92,3 +92,5 @@ end
 %% writetable
 writetable(TrainV2, 'Train_StructuralClean.csv');
 writetable(TestV2,  'Test_StructuralClean.csv');
+
+%%
