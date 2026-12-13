@@ -1,3 +1,4 @@
+clear
 %% 1. Load Data (Run this ONCE)
 TrainSet = readtable('TrainingWiDS2021.csv', 'TreatAsEmpty', 'NA');
 TestSet  = readtable('UnlabeledWiDS2021.csv', 'TreatAsEmpty', 'NA');
@@ -8,7 +9,7 @@ summary(TrainSet);
 numericVars = varfun(@isnumeric, TrainSet, 'OutputFormat', 'uniform');
 TrainClean = TrainSet(:, numericVars);
 TrainClean = fillmissing(TrainClean, 'constant', median(TrainClean{:,:}, 'omitnan'));
-
+%{
 %% 3. Check Missing Percentage & Plot (Re-run this as much as you want)
 missingPct = (sum(ismissing(TrainSet)) / height(TrainSet)) * 100;
 
@@ -22,7 +23,7 @@ figure;
 barh(categorical(missingTable.Column(1:100)), missingTable.MissingPct(1:100));
 xlabel('Missing Percentage (%)');
 title('Top 20 Columns with Missing Data');
-
+%}
 %% Hour 1: Match TestSet to TrainClean
 % 1. Keep the exact same predictor columns (excluding the target column)
 predictorCols = setdiff(TrainClean.Properties.VariableNames, {'diabetes_mellitus'});
@@ -52,7 +53,7 @@ TrainV2 = removevars(TrainV2, intersect(trainDropIDs, TrainV2.Properties.Variabl
 
 fprintf('TrainV2 columns left: %d | TestV2 columns left: %d\n', width(TrainV2), width(TestV2));
 %% Step 3: Drop Mostly-Empty Columns (Calculated on TrainV2 ONLY)
-cutoff = 75; % Change this to 50, 75, or 90 based on your chosen branch
+cutoff = 80; % Change this to 50, 75, or 90 based on your chosen branch
 
 % 1. Calculate missing % per column in TrainV2
 missingPctV2 = (sum(ismissing(TrainV2)) / height(TrainV2)) * 100;
@@ -94,3 +95,8 @@ writetable(TrainV2, 'Train_StructuralClean.csv');
 writetable(TestV2,  'Test_StructuralClean.csv');
 
 %%
+%% --- ADDED: 80/20 Labelled Split for Model Evaluation ---
+rng(42); % Reproducible split
+cv = cvpartition(TrainV2.diabetes_mellitus, 'HoldOut', 0.2);
+TrainSplit        = TrainV2(training(cv), :);
+TestLabelledSplit = TrainV2(test(cv), :);
