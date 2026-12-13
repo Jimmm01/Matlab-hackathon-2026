@@ -115,14 +115,18 @@ The project files are organised as follows:
 Matlab-hackathon-2026/
 │
 ├── README.md
-├── cleanScript.m
 │
 ├── code/
-│   └── tab.m
+│   └── cleanScript.m
 │
 ├── dataset/
-│   └── file.png
+│   └── source.md
 │
 └── results/
     └── confusion_matrix/
-        └── tree.png
+        └── baggedtree.png
+        └── boastedtree.png
+        └── coursetree.png
+        └── finetree.png
+        └── mediumtree.png
+        └── rusboosted.png
