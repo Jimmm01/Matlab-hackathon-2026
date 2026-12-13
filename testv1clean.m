@@ -36,5 +36,6 @@ TestClean = fillmissing(TestClean, 'constant', trainMedians);
 writetable(TrainClean, 'TrainClean_v1.csv');
 writetable(TestClean, 'TestClean_v1.csv'); % encounter_id is already inside TestClean
 %%
-repo = gitrepo;
-push(repo);
+!git push
+
+
