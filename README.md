@@ -112,23 +112,17 @@ The selected model is evaluated using held-out labelled testing data (`Val_Ready
 The project files are organised as follows:
 
 ```text
-Group7-Diabetes-Prediction/
+Matlab-hackathon-2026/
 │
 ├── README.md
-│
-├── dataset/
-│   ├── TrainingWiDS2021.csv
-│   ├── UnlabeledWiDS2021.csv
-│   ├── Train_Ready.csv
-│   ├── Val_Ready.csv
-│   └── Test_Ready.csv
+├── cleanScript.m
 │
 ├── code/
-│   └── cleanScript.m
+│   └── tab.m
 │
-├── results/
-│   ├── confusion_matrix_boosted_trees.png
-│   └── model_comparison.png
+├── dataset/
+│   └── file.png
 │
-└── presentation/
-    └── Group7_Presentation.pdf
+└── results/
+    └── confusion_matrix/
+        └── tree.png
