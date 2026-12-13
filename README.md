@@ -109,20 +109,26 @@ The selected model is evaluated using held-out labelled testing data (`Val_Ready
 
 ## 7. Project Structure
 
+The project files are organised as follows:
+
 ```text
 Group7-Diabetes-Prediction/
 │
 ├── README.md
-├── cleanScript.m                 # Main preprocessing & leakage-free split script (RUN FIRST)
 │
-├── TrainingWiDS2021.csv          # Raw labelled training dataset (place in working folder)
-├── UnlabeledWiDS2021.csv         # Raw unlabeled test dataset (place in working folder)
+├── dataset/
+│   ├── TrainingWiDS2021.csv
+│   ├── UnlabeledWiDS2021.csv
+│   ├── Train_Ready.csv
+│   ├── Val_Ready.csv
+│   └── Test_Ready.csv
 │
-├── Train_Ready.csv               # 80% stratified training set (104,126 rows, 143 predictors, 0 NaNs)
-├── Val_Ready.csv                 # 20% held-out labelled test set (26,031 rows, 0 NaNs)
-├── Test_Ready.csv                # Cleaned unlabeled test set aligned to training medians
+├── code/
+│   └── cleanScript.m
 │
-├── Train_StructuralClean.csv     # Intermediate structurally cleaned training table
-├── Test_StructuralClean.csv      # Intermediate structurally cleaned test table
-├── TrainClean_v1.csv             # Earlier v1 numeric-only baseline training export
-└── TestClean_v1.csv              # Earlier v1 numeric-only baseline test export
+├── results/
+│   ├── confusion_matrix_boosted_trees.png
+│   └── model_comparison.png
+│
+└── presentation/
+    └── Group7_Presentation.pdf
